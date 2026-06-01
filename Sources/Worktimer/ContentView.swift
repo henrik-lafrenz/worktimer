@@ -3,6 +3,9 @@ import SwiftUI
 struct ContentView: View {
     @State private var elapsed: TimeInterval = 0
     @State private var startDate: Date? = nil
+    @State private var addingTime = false
+    @State private var offsetInput = ""
+    @FocusState private var fieldFocused: Bool
 
     private var isRunning: Bool { startDate != nil }
 
@@ -18,18 +21,32 @@ struct ContentView: View {
             }
 
             HStack(spacing: 24) {
-                Button("Reset") {
-                    reset()
-                }
-                .buttonStyle(CircleButtonStyle(color: .gray))
-                .disabled(isRunning || elapsed == 0)
+                Button("Reset") { reset() }
+                    .buttonStyle(CircleButtonStyle(color: .gray))
+                    .disabled(isRunning || elapsed == 0)
 
                 Button(isRunning ? "Stop" : "Start") {
                     isRunning ? stop() : start()
                 }
                 .buttonStyle(CircleButtonStyle(color: isRunning ? .red : .green))
+
+                Button(addingTime ? "+" : "+") {
+                    if addingTime { applyOffset() } else { showOffsetField() }
+                }
+                .buttonStyle(CircleButtonStyle(color: addingTime ? .blue : .gray))
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, 16)
+
+            if addingTime {
+                TextField("ss / mm:ss / hh:mm:ss", text: $offsetInput)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 20, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .frame(width: 140)
+                    .focused($fieldFocused)
+                    .onSubmit { applyOffset() }
+                    .padding(.bottom, 16)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .frame(minWidth: 280, minHeight: 180)
@@ -50,6 +67,38 @@ struct ContentView: View {
 
     private func reset() {
         elapsed = 0
+    }
+
+    private func showOffsetField() {
+        offsetInput = ""
+        addingTime = true
+        fieldFocused = true
+    }
+
+    private func applyOffset() {
+        if let seconds = parseOffset(offsetInput) {
+            elapsed += seconds
+        }
+        addingTime = false
+        offsetInput = ""
+    }
+
+    private func parseOffset(_ input: String) -> TimeInterval? {
+        let parts = input.split(separator: ":").map { Int($0) }
+        guard parts.allSatisfy({ $0 != nil }) else { return nil }
+        let values = parts.map { $0! }
+        switch values.count {
+        case 1:
+            return TimeInterval(values[0])
+        case 2:
+            guard values[1] < 60 else { return nil }
+            return TimeInterval(values[0] * 60 + values[1])
+        case 3:
+            guard values[1] < 60, values[2] < 60 else { return nil }
+            return TimeInterval(values[0] * 3600 + values[1] * 60 + values[2])
+        default:
+            return nil
+        }
     }
 }
 
