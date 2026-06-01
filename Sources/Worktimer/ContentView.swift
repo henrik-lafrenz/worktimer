@@ -24,8 +24,8 @@ struct ContentView: View {
 
             HStack(spacing: 24) {
                 Button("Reset") { reset() }
-                    .buttonStyle(CircleButtonStyle(color: .gray))
-                    .disabled(isRunning || elapsed == 0)
+                    .buttonStyle(CircleButtonStyle(color: elapsed > 0 || isRunning ? .red : .gray))
+                    .disabled(!isRunning && elapsed == 0)
 
                 Button(isRunning ? "Stop" : "Start") {
                     isRunning ? stop() : start()
@@ -77,6 +77,7 @@ struct ContentView: View {
 
     private func reset() {
         elapsed = 0
+        if isRunning { startDate = Date() }
     }
 
     private func shiftReset() {
