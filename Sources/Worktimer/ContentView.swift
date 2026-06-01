@@ -58,6 +58,10 @@ struct ContentView: View {
 
     private func start() {
         startDate = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            guard self.isRunning else { return }
+            self.elapsed = floor(self.elapsed) + 1
+        }
     }
 
     private func stop() {
