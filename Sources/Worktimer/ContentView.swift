@@ -1,5 +1,7 @@
 import SwiftUI
 
+private let shiftDuration: TimeInterval = 8 * 3600
+
 struct ContentView: View {
     @State private var elapsed: TimeInterval = 0
     @State private var startDate: Date? = nil
@@ -22,8 +24,8 @@ struct ContentView: View {
 
             HStack(spacing: 24) {
                 Button("Reset") { reset() }
-                    .buttonStyle(CircleButtonStyle(color: .gray))
-                    .disabled(isRunning || elapsed == 0)
+                    .buttonStyle(CircleButtonStyle(color: elapsed > 0 || isRunning ? .red : .gray))
+                    .disabled(!isRunning && elapsed == 0)
 
                 Button(isRunning ? "Stop" : "Start") {
                     isRunning ? stop() : start()
@@ -34,6 +36,10 @@ struct ContentView: View {
                     if addingTime { applyOffset() } else { showOffsetField() }
                 }
                 .buttonStyle(CircleButtonStyle(color: addingTime ? .blue : .gray))
+
+                Button("Shift") { shiftReset() }
+                    .buttonStyle(CircleButtonStyle(color: .orange))
+                    .disabled(elapsed < shiftDuration)
             }
             .padding(.bottom, 16)
 
@@ -49,7 +55,7 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .frame(minWidth: 280, minHeight: 180)
+        .frame(minWidth: 380, minHeight: 180)
     }
 
     private func currentTotal(at date: Date) -> TimeInterval {
@@ -71,6 +77,14 @@ struct ContentView: View {
 
     private func reset() {
         elapsed = 0
+        if isRunning { startDate = Date() }
+    }
+
+    private func shiftReset() {
+        let wasRunning = isRunning
+        if wasRunning { stop() }
+        elapsed = elapsed.truncatingRemainder(dividingBy: shiftDuration)
+        if wasRunning { start() }
     }
 
     private func showOffsetField() {
